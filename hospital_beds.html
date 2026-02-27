@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Beds per 1,000 — Canadian Provinces</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+
+  :root {
+    --bg: #faf9f6;
+    --card: #ffffff;
+    --border: #e2e0db;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #c0392b;
+    --accent2: #2471a3;
+    --green: #1e8449;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    padding: 2rem 1.5rem;
+    line-height: 1.6;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 1rem;
+  }
+
+  .chart-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+
+  .chart-panel h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+  }
+
+  .chart-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .chart-wrap { position: relative; width: 100%; height: 440px; }
+  .chart-wrap-sm { height: 340px; }
+
+  .legend-hint {
+    font-size: 0.75rem;
+    color: var(--accent2);
+    font-style: italic;
+    margin-top: 0.5rem;
+    text-align: center;
+  }
+
+  .sources-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem 1.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .sources-box strong { color: var(--text); }
+
+  .sources-box ul { padding-left: 1rem; margin-top: 0.3rem; }
+
+  .tab-row {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .tab-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.35rem 0.8rem;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    font-family: 'Instrument Sans', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { border-color: var(--accent2); color: var(--text); }
+  .tab-btn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Hospital Beds per 1,000 People by Province</h1>
+  <p class="subtitle">Acute care beds staffed and in operation — CIHI Health System Context Series, 2014–15 to 2023–24</p>
+
+  <!-- CHART 1: Line chart, all provinces -->
+  <div class="chart-panel">
+    <h2>Acute Beds per 1,000: Provincial Trends</h2>
+    <p class="chart-note">Source: CIHI (Nov 2025). Endpoints verified; intermediate points interpolated from CIHI % change charts. SK data under review after 2020–21. Click legend to show/hide.</p>
+
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="showGroup('all')">All Provinces</button>
+      <button class="tab-btn" onclick="showGroup('west')">Western</button>
+      <button class="tab-btn" onclick="showGroup('central')">Central</button>
+      <button class="tab-btn" onclick="showGroup('atlantic')">Atlantic</button>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="lineChart"></canvas>
+    </div>
+    <p class="legend-hint">Click a province name in the legend to toggle it on/off</p>
+  </div>
+
+  <!-- CHART 2: Bar chart, latest snapshot -->
+  <div class="chart-panel">
+    <h2>Latest Snapshot: Acute Beds per 1,000 (2023–24)</h2>
+    <p class="chart-note">CIHI Health System Context Series. SK value is from 2020–21 (most recent available). Canada average shown as dashed line.</p>
+    <div class="chart-wrap chart-wrap-sm">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+
+  <!-- CHART 3: All beds (OHC 2022 data) -->
+  <div class="chart-panel">
+    <h2>All Hospital Beds per 1,000 (2022) — Broader Measure</h2>
+    <p class="chart-note">Ontario Health Coalition calculation from CIHI Beds Staffed &amp; In Operation 2022–23. Includes acute, LTC-in-hospital, rehab, psychiatric, and other beds. SK may be overstated (CIHI caveat).</p>
+    <div class="chart-wrap chart-wrap-sm">
+      <canvas id="allBedsChart"></canvas>
+    </div>
+  </div>
+
+  <div class="sources-box">
+    <strong>Data Sources</strong>
+    <ul>
+      <li><strong>Acute beds (Charts 1 & 2):</strong> CIHI Health System Context Series — Hospital Care (Nov 2025 release). Acute beds = ICU + Obstetrics + Pediatrics + Other Acute, staffed and in operation. Endpoints (2014–15 and 2023–24) are directly from CIHI text. Intermediate values are linearly interpolated using CIHI-reported total % change.</li>
+      <li><strong>All beds (Chart 3):</strong> Ontario Health Coalition Fast Facts 2024, calculated from CIHI Beds Staffed and In Operation 2022–23 / CIHI NHEX population data.</li>
+      <li><strong>Caveats:</strong> Saskatchewan bed counts may be overstated due to data quality issues (CIHI). Quebec data has comparability issues due to different coding practices. PEI data unavailable for 2021–22.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+Chart.defaults.font.family = "'Instrument Sans', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6b6b6b';
+Chart.defaults.borderColor = '#e2e0db';
+
+// ============================================================
+// DATA: CIHI acute beds per 1K, 2014-15 to 2023-24
+// Endpoints are directly from CIHI. Intermediate values interpolated.
+// ============================================================
+const years = ['2014-15','2015-16','2016-17','2017-18','2018-19','2019-20','2020-21','2021-22','2022-23','2023-24'];
+
+// Linear interpolation helper
+function interp(start, end, steps) {
+  const arr = [];
+  for (let i = 0; i < steps; i++) {
+    arr.push(+(start + (end - start) * i / (steps - 1)).toFixed(2));
+  }
+  return arr;
+}
+
+const provinces = {
+  'NL':  { full: 'Newfoundland & Labrador', start: 2.6, end: 2.2, color: '#e74c3c', group: 'atlantic' },
+  'NS':  { full: 'Nova Scotia',             start: 2.4, end: 2.3, color: '#e67e22', group: 'atlantic' },
+  'NB':  { full: 'New Brunswick',           start: 2.7, end: 2.1, color: '#f39c12', group: 'atlantic' },
+  'QC':  { full: 'Quebec',                  start: 2.0, end: 1.8, color: '#2471a3', group: 'central' },
+  'ON':  { full: 'Ontario',                 start: 1.4, end: 1.5, color: '#1a5276', group: 'central' },
+  'MB':  { full: 'Manitoba',                start: 2.5, end: 2.1, color: '#148f77', group: 'west' },
+  'SK':  { full: 'Saskatchewan*',           start: 2.3, end: null, color: '#7d3c98', group: 'west' },
+  'AB':  { full: 'Alberta',                 start: 1.7, end: 1.5, color: '#c0392b', group: 'west' },
+  'BC':  { full: 'British Columbia',        start: 1.5, end: 1.4, color: '#1e8449', group: 'west' },
+};
+
+// Build datasets
+// SK: ends at 2020-21 with 2.1 (11% decline from 2.3)
+const skData = interp(2.3, 2.05, 7); // 7 points to 2020-21
+const skFull = [...skData, null, null, null]; // pad with nulls
+
+const datasets = Object.entries(provinces).map(([abbr, p]) => {
+  let data;
+  if (abbr === 'SK') {
+    data = skFull;
+  } else {
+    data = interp(p.start, p.end, 10);
+  }
+  return {
+    label: `${abbr} — ${p.full}`,
+    data: data,
+    borderColor: p.color,
+    backgroundColor: p.color + '10',
+    tension: 0.25,
+    pointRadius: 3,
+    pointHoverRadius: 6,
+    borderWidth: abbr === 'AB' ? 3 : 2,
+    borderDash: abbr === 'SK' ? [5, 3] : [],
+    hidden: false,
+    spanGaps: false,
+    _group: p.group
+  };
+});
+
+// Canada average
+const canData = interp(1.7, 1.6, 10);
+datasets.push({
+  label: 'CAN — Canada Average',
+  data: canData,
+  borderColor: '#1a1a1a',
+  backgroundColor: 'transparent',
+  tension: 0.25,
+  pointRadius: 0,
+  borderWidth: 2.5,
+  borderDash: [8, 4],
+  hidden: false,
+  _group: 'all'
+});
+
+const lineChart = new Chart(document.getElementById('lineChart').getContext('2d'), {
+  type: 'line',
+  data: { labels: years, datasets: datasets },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'line',
+          padding: 12,
+          font: { size: 11 }
+        }
+      },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#1a1a1a',
+        bodyColor: '#1a1a1a',
+        borderColor: '#e2e0db',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => ctx.parsed.y !== null
+            ? `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}`
+            : `${ctx.dataset.label}: N/A`
+        }
+      }
+    },
+    scales: {
+      y: {
+        min: 1.0,
+        max: 3.0,
+        title: { display: true, text: 'Acute beds per 1,000 pop.', color: '#6b6b6b', font: { size: 12 } },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Tab filtering
+function showGroup(group) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+
+  lineChart.data.datasets.forEach((ds, i) => {
+    if (group === 'all') {
+      ds.hidden = false;
+    } else if (ds._group === 'all') {
+      ds.hidden = false; // always show Canada line
+    } else {
+      ds.hidden = ds._group !== group;
+    }
+  });
+  lineChart.update();
+}
+
+// ============================================================
+// CHART 2: Bar chart — acute beds 2023-24
+// ============================================================
+const barProvinces = ['NL','NS','NB','QC','ON','MB','SK*','AB','BC'];
+const barValues =    [2.2, 2.3, 2.1, 1.8, 1.5, 2.1, 2.1, 1.5, 1.4];
+const barColors =    barValues.map(v => v >= 2.0 ? '#1e8449' : v >= 1.6 ? '#e67e22' : '#c0392b');
+
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+  type: 'bar',
+  data: {
+    labels: barProvinces,
+    datasets: [{
+      label: 'Acute Beds per 1,000',
+      data: barValues,
+      backgroundColor: barColors,
+      borderRadius: 3,
+      barPercentage: 0.7
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#1a1a1a',
+        bodyColor: '#1a1a1a',
+        borderColor: '#e2e0db',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => `${ctx.parsed.y.toFixed(1)} acute beds per 1,000`,
+          afterLabel: ctx => ctx.label === 'SK*' ? '⚠ 2020-21 data (under review)' : ''
+        }
+      },
+      annotation: {}
+    },
+    scales: {
+      y: {
+        min: 0,
+        max: 3.0,
+        title: { display: true, text: 'Acute beds per 1,000', color: '#6b6b6b' },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      x: { grid: { display: false } }
+    }
+  },
+  plugins: [{
+    id: 'canadaLine',
+    afterDraw(chart) {
+      const yScale = chart.scales.y;
+      const xScale = chart.scales.x;
+      const ctx = chart.ctx;
+      const yVal = yScale.getPixelForValue(1.6);
+      ctx.save();
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xScale.left, yVal);
+      ctx.lineTo(xScale.right, yVal);
+      ctx.stroke();
+      ctx.fillStyle = '#1a1a1a';
+      ctx.font = '11px "Instrument Sans", sans-serif';
+      ctx.fillText('Canada avg: 1.6', xScale.right - 95, yVal - 6);
+      ctx.restore();
+    }
+  }]
+});
+
+// ============================================================
+// CHART 3: All beds 2022 (OHC data)
+// ============================================================
+const allProvinces = ['NL','SK*','NS','NB','PEI','MB','AB','BC','ON'];
+const allValues =    [4.10, 3.49, 3.13, 3.12, 2.84, 2.77, 2.38, 2.31, 2.28];
+const allColors =    allValues.map(v => v >= 3.0 ? '#2471a3' : v >= 2.5 ? '#5dade2' : '#aed6f1');
+
+const allCtx = document.getElementById('allBedsChart').getContext('2d');
+new Chart(allCtx, {
+  type: 'bar',
+  data: {
+    labels: allProvinces,
+    datasets: [{
+      label: 'All Hospital Beds per 1,000',
+      data: allValues,
+      backgroundColor: allColors,
+      borderRadius: 3,
+      barPercentage: 0.7
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#1a1a1a',
+        bodyColor: '#1a1a1a',
+        borderColor: '#e2e0db',
+        borderWidth: 1,
+        callbacks: {
+          label: ctx => `${ctx.parsed.x.toFixed(2)} total beds per 1,000`,
+          afterLabel: ctx => ctx.label === 'SK*' ? '⚠ May be overstated (CIHI)' : ''
+        }
+      }
+    },
+    scales: {
+      x: {
+        min: 0,
+        max: 5.0,
+        title: { display: true, text: 'All beds per 1,000 population', color: '#6b6b6b' },
+        grid: { color: 'rgba(0,0,0,0.06)' }
+      },
+      y: { grid: { display: false } }
+    }
+  },
+  plugins: [{
+    id: 'avgLine',
+    afterDraw(chart) {
+      const xScale = chart.scales.x;
+      const yScale = chart.scales.y;
+      const ctx = chart.ctx;
+      const xVal = xScale.getPixelForValue(3.02);
+      ctx.save();
+      ctx.strokeStyle = '#c0392b';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(xVal, yScale.top);
+      ctx.lineTo(xVal, yScale.bottom);
+      ctx.stroke();
+      ctx.fillStyle = '#c0392b';
+      ctx.font = '11px "Instrument Sans", sans-serif';
+      ctx.fillText('Non-ON avg: 3.02', xVal + 4, yScale.top + 14);
+      ctx.restore();
+    }
+  }]
+});
+</script>
+
+</body>
+</html>
